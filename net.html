@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Studio | Professional Generator</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f8fafc;
+            --text: #1e293b;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .card {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+        }
+
+        h1 { font-size: 1.5rem; margin-bottom: 1.5rem; font-weight: 700; }
+
+        /* Tab Styling */
+        .tabs {
+            display: flex;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: #64748b;
+            transition: 0.3s;
+            border-radius: 0.5rem;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: var(--primary);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* Input Styling */
+        .input-group { margin-bottom: 1rem; text-align: left; }
+        
+        input, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.75rem;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: all 0.2s;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        /* Button Styling */
+        .btn-main {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-main:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+        #qrcode {
+            margin-top: 2rem;
+            padding: 1rem;
+            background: #fff;
+            display: inline-block;
+            border: 1px solid #f1f5f9;
+            border-radius: 1rem;
+            display: none; /* Hidden by default */
+        }
+
+        #download-btn {
+            margin-top: 1rem;
+            background: #10b981;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card animate__animated animate__fadeInUp">
+    <h1>QR Studio</h1>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('url')">URL Link</button>
+        <button class="tab-btn" onclick="switchTab('details')">Text/Details</button>
+    </div>
+
+    <div id="url-container" class="input-group">
+        <input type="url" id="url-input" placeholder="https://example.com">
+    </div>
+
+    <div id="details-container" class="input-group" style="display: none;">
+        <textarea id="details-input" rows="4" placeholder="Name: John Doe&#10;Age: 25&#10;Address: 123 Street..."></textarea>
+    </div>
+
+    <button class="btn-main" onclick="generateQR()">
+        <i data-lucide="zap"></i> Generate QR Code
+    </button>
+
+    <div id="qrcode" class="animate__animated animate__zoomIn"></div>
+    
+    <button id="download-btn" class="btn-main" onclick="downloadQR()">
+        <i data-lucide="download"></i> Download Image
+    </button>
+</div>
+
+<script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+
+    let currentMode = 'url';
+    const qrcodeElement = document.getElementById("qrcode");
+    const downloadBtn = document.getElementById("download-btn");
+
+    function switchTab(mode) {
+        currentMode = mode;
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+        
+        document.getElementById('url-container').style.display = (mode === 'url') ? 'block' : 'none';
+        document.getElementById('details-container').style.display = (mode === 'details') ? 'block' : 'none';
+        
+        // Reset QR display on switch
+        qrcodeElement.style.display = "none";
+        downloadBtn.style.display = "none";
+    }
+
+    function generateQR() {
+        const value = (currentMode === 'url') 
+            ? document.getElementById("url-input").value 
+            : document.getElementById("details-input").value;
+
+        if (!value.trim()) {
+            alert("Please enter some information first!");
+            return;
+        }
+
+        qrcodeElement.innerHTML = "";
+        qrcodeElement.style.display = "inline-block";
+        
+        new QRCode(qrcodeElement, {
+            text: value,
+            width: 200,
+            height: 200,
+            colorDark : "#0f172a",
+            colorLight : "#ffffff",
+            correctLevel : QRCode.CorrectLevel.H
+        });
+
+        // Trigger animation
+        qrcodeElement.classList.remove('animate__zoomIn');
+        void qrcodeElement.offsetWidth; // Reset animation
+        qrcodeElement.classList.add('animate__zoomIn');
+
+        setTimeout(() => {
+            downloadBtn.style.display = "flex";
+            downloadBtn.classList.add('animate__animated', 'animate__fadeIn');
+        }, 400);
+    }
+
+    function downloadQR() {
+        const img = qrcodeElement.querySelector("img");
+        if (img) {
+            const link = document.createElement("a");
+            link.href = img.src;
+            link.download = `QR_Code_${Date.now()}.png`;
+            link.click();
+        }
+    }
+</script>
+
+</body>
+</html>
